@@ -1,3 +1,6 @@
+import { QUESTIONS, cleanEmail, isEmail, readAnswer } from "../src/core/ballot.js";
+import { phaseAt } from "../src/core/schedule.js";
+
 interface ApiRequest {
   method?: string;
   body?: unknown;
@@ -9,9 +12,6 @@ interface ApiResponse {
   json(body: unknown): unknown;
 }
 
-export const CATEGORY_LIMIT = 120;
-
-const SUBJECT = "Nova sugestão de categoria — MAMAwards 2026";
 const DEFAULT_SENDER = "MAMAwards 2026 <onboarding@resend.dev>";
 
 function readBody(request: ApiRequest): Record<string, unknown> {
@@ -23,22 +23,23 @@ function readBody(request: ApiRequest): Record<string, unknown> {
   }
 }
 
-function cleanText(value: unknown): string {
-  if (typeof value !== "string") return "";
-  return value
-    .replace(/[\p{Cc}\p{Zl}\p{Zp}\u202a-\u202e\u2066-\u2069]/gu, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+function readVotes(value: unknown): string[] | null {
+  if (!Array.isArray(value) || value.length !== QUESTIONS.length) return null;
+  const votes = value.map((vote, index) => readAnswer(index, vote));
+  return votes.every((vote) => vote !== null) ? votes : null;
 }
 
-function formatMoment(value: unknown): string {
-  const parsed = typeof value === "string" ? new Date(value) : new Date();
-  const moment = Number.isNaN(parsed.getTime()) ? new Date() : parsed;
+function formatMoment(moment: Date): string {
   return new Intl.DateTimeFormat("pt-BR", {
     dateStyle: "long",
     timeStyle: "short",
     timeZone: "America/Sao_Paulo",
   }).format(moment);
+}
+
+function writeMessage(email: string, votes: string[]): string {
+  const answers = QUESTIONS.map((question, index) => `${index + 1}. ${question}\n${votes[index]}`);
+  return [`E-mail: ${email}\nEnviado em: ${formatMoment(new Date())} (horário de Brasília)`, ...answers].join("\n\n");
 }
 
 export default async function handler(request: ApiRequest, response: ApiResponse): Promise<void> {
@@ -50,10 +51,16 @@ export default async function handler(request: ApiRequest, response: ApiResponse
     return;
   }
 
+  if (phaseAt(Date.now()) !== "voting") {
+    response.status(403).json({ error: "Votação encerrada" });
+    return;
+  }
+
   const body = readBody(request);
-  const category = cleanText(body.category);
-  if (category === "" || category.length > CATEGORY_LIMIT) {
-    response.status(400).json({ error: "Categoria inválida" });
+  const email = cleanEmail(body.email);
+  const votes = readVotes(body.votes);
+  if (!isEmail(email) || !votes) {
+    response.status(400).json({ error: "Votos inválidos" });
     return;
   }
 
@@ -71,18 +78,18 @@ export default async function handler(request: ApiRequest, response: ApiResponse
       body: JSON.stringify({
         from: process.env.SUGGESTIONS_FROM_EMAIL || DEFAULT_SENDER,
         to: [recipient],
-        subject: SUBJECT,
-        text: `Categoria: ${category}\nEnviada em: ${formatMoment(body.sentAt)} (horário de Brasília)`,
+        subject: `Votos de ${email} — MAMAwards 2026`,
+        text: writeMessage(email, votes),
       }),
       signal: AbortSignal.timeout(8000),
     });
     if (!delivery.ok) {
-      console.error(`Falha no envio da sugestão: ${delivery.status}`);
+      console.error(`Falha no envio dos votos: ${delivery.status}`);
       response.status(502).json({ error: "Não foi possível enviar" });
       return;
     }
   } catch {
-    console.error("Falha de rede no envio da sugestão");
+    console.error("Falha de rede no envio dos votos");
     response.status(502).json({ error: "Não foi possível enviar" });
     return;
   }

@@ -1,0 +1,87 @@
+{
+  "categorias": {
+    "1": "Quem sempre chega atrasado no rolê?",
+    "2": "Quem sempre chega cedo?",
+    "3": "Quem é o mais anjinho? 👼",
+    "4": "Quem é a mais capaz de fazer cruising?",
+    "5": "Quem é a mais capaz de sobreviver a um filme de terror?",
+    "6": "Quem seria a primeira a morrer em um filme de terror?",
+    "7": "Melhor ficante",
+    "8": "Pessoa mais fofa / mais fofinha kawaii uwu",
+    "9": "Mais mpoxx",
+    "10": "Briga do ano",
+    "11": "Melhor cantora desconhecida",
+    "12": "Maior fandom do grupo",
+    "13": "Melhor ideia que não foi concretizada",
+    "14": "Quem é a mais capaz de ficar em um pseudo relacionamento por 2 anos?",
+    "15": "O mais eliete de Sergipe do grupo em 2026",
+    "16": "Pessoa mais inteligente",
+    "17": "Pessoa mais obcecada do grupo",
+    "18": "Militante do grupo",
+    "19": "Pessoa mais briguenta do grupo"
+  },
+  "opcoes": [
+    "George",
+    "PP",
+    "Pedro Lopes",
+    "Tony",
+    "Ryan",
+    "Davi"
+  ],
+  "categorias_abertas": [
+    "10",
+    "11",
+    "12",
+    "13"
+  ],
+  "votos": [
+    {
+      "email": "pessoa1@example.com",
+      "respostas": {
+        "1": "PP",
+        "2": "Pedro Lopes",
+        "3": "Tony",
+        "4": "Ryan",
+        "5": "Davi",
+        "6": "George",
+        "7": "PP",
+        "8": "Pedro Lopes",
+        "9": "Tony",
+        "10": "Briga de exemplo",
+        "11": "Cantora de exemplo",
+        "12": "Fandom de exemplo",
+        "13": "Ideia de exemplo",
+        "14": "Pedro Lopes",
+        "15": "Tony",
+        "16": "Ryan",
+        "17": "Davi",
+        "18": "George",
+        "19": "PP"
+      }
+    },
+    {
+      "email": "pessoa2@example.com",
+      "respostas": {
+        "1": "Pedro Lopes",
+        "2": "Ryan",
+        "3": "George",
+        "4": "Pedro Lopes",
+        "5": "Ryan",
+        "6": "George",
+        "7": "Pedro Lopes",
+        "8": "Ryan",
+        "9": "George",
+        "10": "Briga de exemplo",
+        "11": "Cantora de exemplo",
+        "12": "Fandom de exemplo",
+        "13": "Ideia de exemplo",
+        "14": "Ryan",
+        "15": "George",
+        "16": "Pedro Lopes",
+        "17": "Ryan",
+        "18": "George",
+        "19": "Pedro Lopes"
+      }
+    }
+  ]
+}

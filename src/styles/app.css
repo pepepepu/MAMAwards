@@ -19,6 +19,7 @@
 html,
 body,
 #root {
+  height: 100vh;
   height: 100dvh;
   overflow: hidden;
   overscroll-behavior: none;
@@ -109,6 +110,8 @@ button {
   position: relative;
   z-index: 1;
   display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  height: 100vh;
   height: 100dvh;
   overflow: hidden;
   padding: max(clamp(16px, 3vh, 32px), env(safe-area-inset-top)) max(var(--gutter), env(safe-area-inset-right))
@@ -117,6 +120,8 @@ button {
 
 .stage {
   display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   min-height: 0;
 }
@@ -144,8 +149,7 @@ button {
 
 .brand,
 .question,
-.clock,
-.started,
+.review-title,
 .action-stamp .action-word {
   -webkit-mask-image: var(--ink-texture, none);
   mask-image: var(--ink-texture, none);
@@ -285,7 +289,7 @@ button {
   width: 100%;
 }
 
-.suggest {
+.step {
   position: relative;
   display: grid;
   align-content: center;
@@ -302,6 +306,7 @@ button {
   letter-spacing: -0.008em;
   line-height: 1;
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 .field {
@@ -354,42 +359,139 @@ button {
   color: var(--seal);
 }
 
-.countdown {
+.question-long {
+  max-width: 15em;
+  font-size: clamp(2.125rem, 1.05rem + 4.6vw, 5rem);
+}
+
+.choices {
   display: grid;
-  place-items: center;
+  grid-template-columns: repeat(2, 1fr);
+  gap: clamp(2px, 1vh, 12px) clamp(12px, 3vw, 40px);
+  width: min(100%, 760px);
+  margin-top: clamp(12px, 3.4vh, 40px);
+}
+
+.action[aria-pressed="true"] .action-word {
+  padding-inline: 0.4em;
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.actions-quiet {
+  margin-top: clamp(8px, 2.6vh, 28px);
+}
+
+.actions-quiet .action {
+  color: var(--ink-soft);
+  font-size: clamp(1.25rem, 1.15rem + 0.4vw, 1.5rem);
+  font-style: italic;
+}
+
+.review {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  justify-items: center;
+  gap: clamp(8px, 2vh, 24px);
   min-height: 0;
+  text-align: center;
 }
 
-.unseen {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.clock,
-.started {
-  grid-area: 1 / 1;
-  padding-block: 0.05em 0.25em;
+.review-title {
+  padding-bottom: 0.15em;
+  font-size: clamp(2rem, 1.3rem + 3vw, 3.75rem);
+  font-weight: 400;
   line-height: 1;
-  white-space: nowrap;
 }
 
-.clock {
-  font-size: min(calc((100vw - 2 * var(--gutter)) / 4.7), 60vh);
-  font-variant-numeric: tabular-nums;
+.ledger {
+  width: min(100%, 760px);
+  height: 100%;
+  min-height: 0;
+  padding-bottom: 36px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  scrollbar-color: var(--ink-soft) transparent;
+  scrollbar-width: thin;
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 36px), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 36px), transparent);
 }
 
-.colon {
-  padding-inline: 0.02em;
-  font-variant-numeric: normal;
+.entry {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 20px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--ink-soft);
+  font-size: clamp(1.125rem, 1.05rem + 0.3vw, 1.375rem);
+  line-height: 1.25;
+  text-align: left;
 }
 
-.started {
-  font-size: min(calc((100vw - 2 * var(--gutter)) / 3.75), 18rem, 60vh);
-  letter-spacing: -0.015em;
+.entry-vote {
+  max-width: 60%;
+  flex-shrink: 0;
+  font-style: italic;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+.entry:active {
+  color: var(--seal);
+}
+
+.entry:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+.asked {
+  margin-bottom: 0.5em;
+  font-size: clamp(1.125rem, 1rem + 0.7vw, 1.625rem);
+  font-style: italic;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.answers {
+  width: min(100%, 640px);
+  max-height: 34vh;
+  max-height: 34dvh;
+  margin-top: clamp(4px, 1.4vh, 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-size: clamp(1.25rem, 1.1rem + 0.9vw, 2rem);
+  line-height: 1.25;
+  list-style: none;
+  overflow-wrap: anywhere;
+  scrollbar-color: var(--ink-soft) transparent;
+  scrollbar-width: thin;
+}
+
+.answers li {
+  padding-block: 4px;
+}
+
+.answers:focus-visible {
+  outline: 2px solid var(--ink);
+}
+
+.score {
+  margin-top: clamp(4px, 1.6vh, 20px);
+  color: var(--seal);
+  font-size: clamp(1.5rem, 1.25rem + 1.2vw, 2.5rem);
+  font-style: italic;
+  line-height: 1.2;
+}
+
+.review-close {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
 }
 
 @media (max-height: 520px) {
@@ -399,8 +501,31 @@ button {
   }
 
   .actions,
-  .field {
-    margin-top: 6px;
+  .field,
+  .choices {
+    margin-top: 4px;
+  }
+
+  .choices {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .step .action {
+    min-height: 44px;
+  }
+
+  .asked {
+    margin-bottom: 0;
+  }
+
+  .answers {
+    max-height: 22vh;
+    margin-top: 0;
+  }
+
+  .score {
+    margin-top: 0;
+    font-size: 1.25rem;
   }
 
   .opening {
@@ -412,8 +537,38 @@ button {
   }
 }
 
+@media (max-width: 400px) and (max-height: 540px) {
+  .step {
+    padding-bottom: 28px;
+  }
+
+  .step .action {
+    min-height: 44px;
+  }
+
+  .question-long {
+    font-size: 1.75rem;
+  }
+
+  .asked,
+  .score,
+  .step .actions {
+    margin-block: 2px;
+  }
+}
+
+@media (min-width: 680px) {
+  .choices {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
 @media (hover: hover) and (pointer: fine) {
-  .action:not([aria-disabled="true"]):hover .action-word {
+  .entry:not([aria-disabled="true"]):hover {
+    color: var(--seal);
+  }
+
+  .action:not([aria-disabled="true"], [aria-pressed="true"]):hover .action-word {
     color: var(--seal);
   }
 

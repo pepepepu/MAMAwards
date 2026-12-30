@@ -5,14 +5,16 @@ interface ActionProps {
   submit?: boolean;
   busy?: boolean;
   stamp?: boolean;
+  pressed?: boolean;
   onPress?: () => void;
 }
 
-export function Action({ children, submit = false, busy = false, stamp = false, onPress }: ActionProps) {
+export function Action({ children, submit = false, busy = false, stamp = false, pressed, onPress }: ActionProps) {
   return (
     <button
       type={submit ? "submit" : "button"}
       className={stamp ? "action action-stamp" : "action"}
+      aria-pressed={pressed}
       aria-disabled={busy || undefined}
       onClick={onPress}
     >

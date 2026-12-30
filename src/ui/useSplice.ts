@@ -23,6 +23,9 @@ function createGhost(stage: HTMLElement): HTMLElement {
   ghost.style.width = `${box.width}px`;
   ghost.style.height = `${box.height}px`;
   stage.parentElement?.append(ghost);
+  const scrolled = stage.querySelector("[data-scroll]");
+  const still = ghost.querySelector("[data-scroll]");
+  if (scrolled && still) still.scrollTop = scrolled.scrollTop;
   return ghost;
 }
 

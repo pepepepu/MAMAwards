@@ -4,6 +4,7 @@ import { setMedia } from "./support.ts";
 
 beforeEach(() => {
   setMedia();
+  vi.stubEnv("VITE_PHASE", "voting");
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
 });
 

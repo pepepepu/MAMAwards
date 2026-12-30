@@ -1,182 +1,155 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/App.tsx";
-import { EVENT_AT } from "../src/core/event.ts";
-import { Countdown } from "../src/screens/Countdown.tsx";
-import { setMedia } from "./support.ts";
+import { QUESTIONS, isOpen } from "../src/core/ballot.ts";
+import { STORAGE_KEY, loadBallot } from "../src/services/votes.ts";
 
 const network = vi.fn<typeof fetch>();
 const button = (name: string) => screen.getByRole("button", { name });
-const field = () => screen.getByRole<HTMLInputElement>("textbox", { name: "Qual categoria você gostaria?" });
-const categories = () =>
-  network.mock.calls.map(([, init]) => (JSON.parse(String(init!.body)) as { category: string }).category);
+const press = (name: string) => fireEvent.click(button(name));
+const title = () => screen.getByRole("heading").textContent;
+const path = () => window.location.pathname;
+const wait = (time = 400) => act(() => vi.advanceTimersByTimeAsync(time));
 
-beforeEach(() => {
-  vi.stubEnv("VITE_SUGGESTIONS_ENDPOINT", "/api/suggest");
-  network.mockReset().mockImplementation(async () => new Response("{}", { status: 200 }));
-  vi.stubGlobal("fetch", network);
-  vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-25T14:00:00-03:00"));
-});
-
-async function openSuggestions() {
-  const user = userEvent.setup();
-  render(<App />);
-  await user.click(button("Começar"));
-  return user;
+function open(at: string, answered = 0, email = "ana@example.com", sent = false) {
+  const votes = QUESTIONS.map((_, index) => (index < answered ? "Tony" : null));
+  window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ email, votes, sent, edition: 2 }));
+  window.history.replaceState(null, "", at);
+  return render(<App />);
 }
 
-describe("abertura", () => {
-  it("mostra só a marca e o botão Começar", () => {
+async function vote(name: string) {
+  await wait();
+  press(name);
+  await wait();
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  window.localStorage.clear();
+  window.history.replaceState(null, "", "/");
+  vi.stubEnv("VITE_VOTES_ENDPOINT", "/api/vote");
+  network.mockReset().mockImplementation(async () => new Response("{}", { status: 200 }));
+  vi.stubGlobal("fetch", network);
+});
+
+describe("e-mail", () => {
+  it("barra a votação até receber um e-mail válido", () => {
+    open("/votacao/3", 5, "");
+    expect(path()).toBe("/email");
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "ana@" } });
+    press("Continuar");
+    expect(screen.getByText("Escreva um e-mail válido para votar.")).toBeTruthy();
+    expect(path()).toBe("/email");
+  });
+});
+
+describe("votação", () => {
+  it("vai da abertura ao envio com um voto por categoria", async () => {
     render(<App />);
-    expect(screen.getByRole("heading", { name: "MAMAwards 2026" })).toBeTruthy();
-    expect(screen.getAllByRole("button")).toEqual([button("Começar")]);
+    press("Começar");
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: " Ana@Example.com " } });
+    press("Continuar");
+    for (const [index, question] of QUESTIONS.entries()) {
+      expect(title()).toBe(question);
+      expect(path()).toBe(`/votacao/${index + 1}`);
+      if (isOpen(index)) {
+        press("Continuar");
+        expect(screen.getByText("Escreva uma resposta para continuar.")).toBeTruthy();
+        fireEvent.change(screen.getByRole("textbox"), { target: { value: ` Ideia  ${index} ` } });
+        press("Continuar");
+      } else await vote(index % 2 ? "Davi" : "PP");
+    }
+    expect(path()).toBe("/revisao");
+    press("Enviar votos");
+    press("Enviar votos");
+    await wait();
+    expect(network).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(String(network.mock.calls[0]![1]!.body))).toEqual({
+      email: "ana@example.com",
+      votes: QUESTIONS.map((_, index) => (isOpen(index) ? `Ideia ${index}` : index % 2 ? "Davi" : "PP")),
+    });
+    expect(title()).toBe("Votos enviados");
+    expect(path()).toBe("/enviado");
+    expect(loadBallot().sent).toBe(true);
+  });
+
+  it("ignora toque repetido na troca de categoria", async () => {
+    open("/votacao/1");
+    await wait();
+    press("Tony");
+    press("Ryan");
+    await wait(270);
+    expect(path()).toBe("/votacao/2");
+    press("Ryan");
+    await wait(300);
+    expect(loadBallot().votes.slice(0, 2)).toEqual(["Tony", null]);
+  });
+
+  it("volta, mostra o voto anterior e deixa mudar", async () => {
+    open("/votacao/3", 2);
+    press("Voltar");
+    expect(path()).toBe("/votacao/2");
+    expect(button("Tony").getAttribute("aria-pressed")).toBe("true");
+    await vote("George");
+    expect(loadBallot().votes[1]).toBe("George");
+    expect(path()).toBe("/votacao/3");
+  });
+
+  it("muda um voto pela revisão e volta para ela", async () => {
+    open("/revisao", 19);
+    fireEvent.click(screen.getByRole("button", { name: /Melhor ficante/ }));
+    expect(path()).toBe("/votacao/7");
+    await vote("Ryan");
+    expect(path()).toBe("/revisao");
+    expect(loadBallot().votes[6]).toBe("Ryan");
+  });
+});
+
+describe("envio", () => {
+  it("mantém os votos quando falha e permite tentar de novo", async () => {
+    network.mockRejectedValueOnce(new TypeError("rede"));
+    open("/revisao", 19);
+    press("Enviar votos");
+    await wait();
+    expect(screen.getByText(/Não foi possível enviar/)).toBeTruthy();
+    expect(loadBallot().sent).toBe(false);
+    press("Enviar votos");
+    await wait();
+    expect(path()).toBe("/enviado");
+  });
+
+  it("não reabre depois de enviado, nem pelo voltar do navegador", () => {
+    open("/email", 19, "ana@example.com", true);
+    expect(path()).toBe("/enviado");
+    window.history.pushState(null, "", "/votacao/1");
+    fireEvent.popState(window);
+    expect(path()).toBe("/enviado");
+    expect(screen.queryByRole("button")).toBeNull();
     expect(screen.queryByRole("textbox")).toBeNull();
   });
 
-  it("carimba Começar com o fundo rente dentro do alvo de toque", () => {
-    render(<App />);
-    const stamp = button("Começar");
-    expect(stamp.classList.contains("action-stamp")).toBe(true);
-    expect(stamp.querySelector(".action-word")!.textContent).toBe("Começar");
-  });
-
-  it("imprime sem filtros SVG", () => {
-    const { container } = render(<App />);
-    expect(container.querySelector("filter")).toBeNull();
-  });
-});
-
-describe("sugestões", () => {
-  it("abre sem cabeçalho e com a mensagem no fim do formulário", async () => {
-    await openSuggestions();
-    expect(document.querySelector("header")).toBeNull();
-    expect(screen.queryByRole("img", { name: "MAMAwards 2026" })).toBeNull();
-    const form = document.querySelector("form")!;
-    expect(form.lastElementChild!.classList.contains("footnote")).toBe(true);
-    expect(form.lastElementChild!.firstElementChild).toBe(screen.getByRole("status"));
-  });
-
-  it("recolhe o teclado do celular para mostrar a confirmação", async () => {
-    const user = await openSuggestions();
-    await user.type(field(), "Melhor meme{Enter}");
-    await screen.findByText("Categoria enviada — mande outra ou finalize");
-    expect(document.activeElement).not.toBe(field());
-  });
-
-  it("envia várias categorias e finaliza com o campo vazio", async () => {
-    const user = await openSuggestions();
-    await user.type(field(), "Melhor meme");
-    await user.click(button("Enviar"));
-    expect(await screen.findByText("Categoria enviada — mande outra ou finalize")).toBeTruthy();
-    expect(field().value).toBe("");
-    await user.type(field(), "Pior look{Enter}");
-    await screen.findByText("Categoria enviada — mande outra ou finalize");
-    expect(screen.queryByText(/nesta sessão/)).toBeNull();
-    expect(screen.getByRole("status").getAttribute("aria-live")).toBe("polite");
-    await user.click(button("Finalizar"));
-    expect(screen.getByRole("timer")).toBeTruthy();
-    expect(categories()).toEqual(["Melhor meme", "Pior look"]);
-  });
-
-  it("envia o texto pendente antes de finalizar", async () => {
-    const user = await openSuggestions();
-    await user.type(field(), "Última ideia");
-    await user.click(button("Finalizar"));
-    expect(await screen.findByRole("timer")).toBeTruthy();
-    expect(categories()).toEqual(["Última ideia"]);
-  });
-
-  it("bloqueia envio vazio", async () => {
-    setMedia({ pointer: true });
-    const user = await openSuggestions();
-    await user.click(button("Enviar"));
-    expect(screen.getByText("Escreva uma categoria para enviar.")).toBeTruthy();
-    expect(document.activeElement).toBe(field());
+  it("não envia de novo se outra aba já enviou", async () => {
+    open("/revisao", 19);
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...loadBallot(), sent: true }));
+    press("Enviar votos");
+    await wait();
     expect(network).not.toHaveBeenCalled();
-  });
-
-  it("não duplica durante o envio e respeita Finalizar em espera", async () => {
-    let release: (response: Response) => void = () => undefined;
-    network.mockImplementationOnce(() => new Promise((resolve) => (release = resolve)));
-    const user = await openSuggestions();
-    await user.type(field(), "Melhor meme");
-    await user.dblClick(button("Enviar"));
-    await user.click(button("Finalizar"));
-    expect(network).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole("timer")).toBeNull();
-    await act(async () => release(new Response("{}", { status: 200 })));
-    expect(await screen.findByRole("timer")).toBeTruthy();
-    expect(network).toHaveBeenCalledTimes(1);
-  });
-
-  it("preserva o texto quando falha e permite tentar de novo", async () => {
-    network.mockRejectedValueOnce(new TypeError("rede"));
-    const user = await openSuggestions();
-    await user.type(field(), "Melhor meme");
-    await user.click(button("Finalizar"));
-    expect(await screen.findByText(/Não foi possível enviar/)).toBeTruthy();
-    expect(field().value).toBe("Melhor meme");
-    await user.click(button("Enviar"));
-    expect(await screen.findByText("Categoria enviada — mande outra ou finalize")).toBeTruthy();
-    expect(field().value).toBe("");
-    expect(screen.queryByRole("timer")).toBeNull();
+    expect(path()).toBe("/enviado");
   });
 });
 
-describe("cronômetro", () => {
-  const clock = () => screen.getByRole("timer").textContent;
-
-  it("mostra só DD:HH:MM:SS, sem cabeçalho, data ou rótulos", async () => {
-    const user = await openSuggestions();
-    await user.click(button("Finalizar"));
-    expect(clock()).toBe("01:05:00:00");
-    expect(document.querySelector("header")).toBeNull();
-    expect(screen.queryByRole("img")).toBeNull();
-    expect(document.querySelector("main")!.textContent).toBe("Contagem regressiva01:05:00:00");
-  });
-
-  it("corre até Começou e encerra o intervalo", () => {
-    vi.mocked(Date.now).mockRestore();
-    vi.useFakeTimers();
-    vi.setSystemTime(Date.parse(EVENT_AT) - 2000);
-    render(<Countdown />);
-    expect(clock()).toBe("00:00:00:02");
-    act(() => vi.advanceTimersByTime(1000));
-    expect(clock()).toBe("00:00:00:01");
-    act(() => vi.advanceTimersByTime(1000));
-    expect(screen.getByText("Começou")).toBeTruthy();
-    expect(vi.getTimerCount()).toBe(0);
-  });
-
-  it("limpa o intervalo ao sair", () => {
-    vi.useFakeTimers();
-    const { unmount } = render(<Countdown />);
-    expect(vi.getTimerCount()).toBe(1);
-    unmount();
-    expect(vi.getTimerCount()).toBe(0);
-  });
-});
-
-describe("transição", () => {
-  it("passa a emenda do filme e limpa tudo ao terminar", async () => {
-    setMedia({ reduced: false });
-    render(<App />);
-    const stage = document.querySelector<HTMLElement>("main")!;
-    fireEvent.click(button("Começar"));
-    expect(document.querySelectorAll(".ghost")).toHaveLength(1);
-    expect(document.querySelectorAll(".splice")).toHaveLength(1);
-    expect(stage.style.transform).toContain("translate3d");
-    expect(stage.style.filter).toBe("");
-    vi.mocked(Date.now).mockRestore();
-    await waitFor(() => expect(document.querySelector(".splice")).toBeNull(), { timeout: 3000 });
-    expect(document.querySelector(".ghost")).toBeNull();
-    expect([stage.style.willChange, stage.style.transform]).toEqual(["", ""]);
-  });
-
-  it("troca de tela sem animação com movimento reduzido", async () => {
-    await openSuggestions();
-    expect(document.querySelector(".ghost")).toBeNull();
-    expect(document.querySelector("main")!.getAttribute("style")).toBeNull();
+describe("encerramento", () => {
+  it("fecha a votação às 19h e abre a palavra-passe às 19h10 sem recarregar", async () => {
+    vi.stubEnv("VITE_PHASE", "");
+    vi.setSystemTime(Date.parse("2026-12-31T18:59:58-03:00"));
+    open("/votacao/3", 2);
+    expect(path()).toBe("/votacao/3");
+    await wait(3000);
+    expect(title()).toBe("Votação encerrada");
+    expect(path()).toBe("/encerrada");
+    vi.setSystemTime(Date.parse("2026-12-31T19:10:00-03:00"));
+    await wait(1000);
+    expect(title()).toBe("Qual é a palavra-passe?");
   });
 });
