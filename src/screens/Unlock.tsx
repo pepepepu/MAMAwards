@@ -13,7 +13,7 @@ const MESSAGES: Record<Notice, string> = {
   empty: "Escreva a palavra-passe.",
   sending: "Conferindo…",
   wrong: "Palavra-passe incorreta.",
-  early: "Os resultados abrem às 19h10.",
+  early: "Os resultados abrem às 13h55.",
   failed: "Não foi possível conferir. Tente de novo.",
 };
 

@@ -1,5 +1,5 @@
-export const CLOSES_AT = "2026-12-31T19:00:00-03:00";
-export const REVEALS_AT = "2026-12-31T19:10:00-03:00";
+export const CLOSES_AT = "2026-12-31T13:50:00-03:00";
+export const REVEALS_AT = "2026-12-31T13:55:00-03:00";
 
 export type Phase = "voting" | "closed" | "results";
 

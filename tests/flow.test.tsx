@@ -140,15 +140,15 @@ describe("envio", () => {
 });
 
 describe("encerramento", () => {
-  it("fecha a votação às 19h e abre a palavra-passe às 19h10 sem recarregar", async () => {
+  it("fecha a votação às 13h50 e abre a palavra-passe às 13h55 sem recarregar", async () => {
     vi.stubEnv("VITE_PHASE", "");
-    vi.setSystemTime(Date.parse("2026-12-31T18:59:58-03:00"));
+    vi.setSystemTime(Date.parse("2026-12-31T13:49:58-03:00"));
     open("/votacao/3", 2);
     expect(path()).toBe("/votacao/3");
     await wait(3000);
     expect(title()).toBe("Votação encerrada");
     expect(path()).toBe("/encerrada");
-    vi.setSystemTime(Date.parse("2026-12-31T19:10:00-03:00"));
+    vi.setSystemTime(Date.parse("2026-12-31T13:55:00-03:00"));
     await wait(1000);
     expect(title()).toBe("Qual é a palavra-passe?");
   });

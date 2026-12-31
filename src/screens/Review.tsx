@@ -15,7 +15,7 @@ type Notice = "idle" | "sending" | "closed" | "failed";
 const MESSAGES: Record<Notice, string> = {
   idle: "Toque em um voto para mudar. Depois de enviar, não dá mais.",
   sending: "Enviando…",
-  closed: "A votação encerrou às 19h. Seus votos não foram enviados.",
+  closed: "A votação encerrou às 13h50. Seus votos não foram enviados.",
   failed: "Não foi possível enviar. Tente de novo.",
 };
 

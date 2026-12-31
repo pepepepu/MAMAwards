@@ -15,9 +15,9 @@ Sem `VITE_VOTES_ENDPOINT`, o ambiente local aceita os votos sem mandar e-mail e 
 
 | Fase | Quando (horário de Brasília) | O que o site mostra |
 | --- | --- | --- |
-| Votação | até 31 de dezembro de 2026, às 19h | e-mail, categorias, revisão e envio |
-| Encerrada | das 19h às 19h10 | aviso de votação encerrada |
-| Resultados | a partir das 19h10 | palavra-passe, arquivo de votos e apresentação |
+| Votação | até 31 de dezembro de 2026, às 13h50 | e-mail, categorias, revisão e envio |
+| Encerrada | das 13h50 às 13h55 | aviso de votação encerrada |
+| Resultados | a partir das 13h55 | palavra-passe, arquivo de votos e apresentação |
 
 Os horários ficam em `src/core/schedule.ts` e valem para o site e para as funções.
 
@@ -25,7 +25,7 @@ Os horários ficam em `src/core/schedule.ts` e valem para o site e para as funç
 
 1. Defina `RESULTS_PASSPHRASE` na Vercel e publique de novo.
 2. Monte `votos.json` a partir de `votos.modelo.json`, com uma entrada em `votos` para cada pessoa. Nas categorias abertas (10 a 13), use a mesma grafia para respostas iguais, porque a contagem compara os textos.
-3. A partir das 19h10, abra o site, informe a palavra-passe e escolha o arquivo.
+3. A partir das 13h55, abra o site, informe a palavra-passe e escolha o arquivo.
 4. Avance pelos botões ou pelas setas do teclado.
 
 O arquivo é lido no navegador e não é enviado a nenhum servidor. O Git ignora `votos.json`.

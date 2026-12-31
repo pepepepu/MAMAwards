@@ -8,7 +8,7 @@ const complete: Ballot = { email: "ana@example.com", votes: QUESTIONS.map(() => 
 
 beforeEach(() => {
   window.localStorage.clear();
-  vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2026-12-31T18:59:59-03:00") });
+  vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2026-12-31T13:49:59-03:00") });
   network.mockReset().mockResolvedValue(new Response("{}", { status: 200 }));
   vi.stubGlobal("fetch", network);
 });
@@ -103,8 +103,8 @@ describe("função de envio", () => {
     expect(text).toMatch(/19\. Pessoa mais briguenta do grupo\nTony$/);
   });
 
-  it("recusa votos a partir das 19h", async () => {
-    vi.setSystemTime(Date.parse("2026-12-31T19:00:00-03:00"));
+  it("recusa votos a partir das 13h50", async () => {
+    vi.setSystemTime(Date.parse("2026-12-31T13:50:00-03:00"));
     expect((await call("POST", complete)).status).toBe(403);
     expect(network).not.toHaveBeenCalled();
   });

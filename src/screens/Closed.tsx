@@ -7,7 +7,7 @@ export function Closed() {
         </h1>
       </div>
       <div className="footnote plate">
-        <p className="notice">Resultados às 19h10</p>
+        <p className="notice">Resultados às 13h55</p>
       </div>
     </section>
   );

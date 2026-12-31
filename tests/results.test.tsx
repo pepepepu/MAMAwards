@@ -75,7 +75,7 @@ describe("palavra-passe", () => {
 
   beforeEach(() => {
     vi.stubEnv("RESULTS_PASSPHRASE", "teste de ensaio");
-    vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2026-12-31T19:10:00-03:00") });
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2026-12-31T13:55:00-03:00") });
     vi.spyOn(console, "error").mockImplementation(() => undefined);
   });
 
@@ -87,8 +87,8 @@ describe("palavra-passe", () => {
     expect(call({}, "GET")).toBe(405);
   });
 
-  it("não abre antes das 19h10, nem com a palavra certa", () => {
-    vi.setSystemTime(Date.parse("2026-12-31T19:09:59-03:00"));
+  it("não abre antes das 13h55, nem com a palavra certa", () => {
+    vi.setSystemTime(Date.parse("2026-12-31T13:54:59-03:00"));
     expect(call({ passphrase: "teste de ensaio" })).toBe(403);
   });
 

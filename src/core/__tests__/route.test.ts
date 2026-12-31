@@ -66,12 +66,12 @@ describe("acesso às rotas", () => {
 });
 
 describe("fases", () => {
-  it("encerra às 19h e abre os resultados às 19h10 de 31 de dezembro", () => {
+  it("encerra às 13h50 e abre os resultados às 13h55 de 31 de dezembro", () => {
     const at = (time: string) => phaseAt(Date.parse(`2026-12-31T${time}-03:00`));
-    expect(at("18:59:59.999")).toBe("voting");
-    expect(at("19:00:00")).toBe("closed");
-    expect(at("19:09:59.999")).toBe("closed");
-    expect(at("19:10:00")).toBe("results");
+    expect(at("13:49:59.999")).toBe("voting");
+    expect(at("13:50:00")).toBe("closed");
+    expect(at("13:54:59.999")).toBe("closed");
+    expect(at("13:55:00")).toBe("results");
   });
 
   it("troca todas as rotas pela fase atual, mesmo para quem já votou", () => {
